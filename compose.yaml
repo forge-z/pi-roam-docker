@@ -1,10 +1,14 @@
+# Coolify builds this service from Git. No image pull or GHCR login required.
 services:
   roam:
-    image: ghcr.io/forge-z/pi-roam-docker:${PI_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      no_cache: true
     restart: unless-stopped
     stop_grace_period: 60s
-    ports:
-      - "127.0.0.1:${PI_PORT:-8799}:8800"
+    expose:
+      - "8800"
     volumes:
       - home:/home/roam
 volumes:

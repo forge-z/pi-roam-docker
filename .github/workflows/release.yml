@@ -5,7 +5,7 @@ on:
     - cron: '17 5 * * *'
   push:
     branches: [main]
-    paths: [Dockerfile, entrypoint.sh, stable.sh, compose.yaml, .github/workflows/release.yml]
+    paths: [Dockerfile, entrypoint.sh, stable.sh, compose.yaml, compose.registry.yaml, .github/workflows/release.yml]
   pull_request:
 permissions:
   contents: read
@@ -42,6 +42,7 @@ jobs:
           - {runner: ubuntu-24.04-arm, arch: arm64}
     runs-on: ${{ matrix.runner }}
     env:
+      COMPOSE_FILE: compose.registry.yaml
       PI_TAG: candidate-${{ github.run_id }}-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
