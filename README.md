@@ -1,12 +1,12 @@
 # Pi Roam Docker
 
-[Português](README.pt-BR.md) · Unofficial Linux amd64/arm64 packaging of the [official stable distribution](https://dl.earendil.com/pi-roam/stable/manifest.json). No fork, patched application, extra plugins, enrollment or bundled credentials. The upstream installer selects Node, Pi Roam and pi-env together. Image tags track **build IDs**, not npm versions.
+[Português](README.pt-BR.md) · Unofficial Linux amd64/arm64 packaging of the [official stable distribution](https://dl.earendil.com/pi-roam/stable/manifest.json). No fork, patched application, enrollment or bundled credentials. Domain adapter disabled by default. The upstream installer selects Node, Pi Roam and pi-env together. Image tags track **build IDs**, not npm versions.
 
 ## Coolify (default)
 
 1. Choose the Git repository, `main`, Docker Compose and `/compose.yaml`. No GHCR credential or build variable is needed. Coolify builds from Debian and the official upstream stable installer on the deploy machine. `no_cache` refreshes the installer on rebuild; a simple container restart does not update it.
 2. Set `PI_VOLUME` to a unique named volume for this deployment **before** starting. Never point two live instances at one volume. Keep the same value on subsequent deployments. Back up `/home/roam` before upgrades.
-3. Route the Coolify domain to service `roam` on **container port 8800**. The default file publishes no host ports. Use trusted TLS access and configure the public address in Pi Roam as required. Never expose it without authentication. Run `pi-roam status` in the container terminal and use `pi-roam` privately for the owner link.
+3. Route the Coolify domain to service `roam` on **container port 8800**. The default file publishes no host ports. Use trusted TLS access and configure the public address in Pi Roam as required. Never expose it without authentication. Run `pi-roam status` in the container terminal and use `roam-owner-link` privately for the owner link.
 4. To update, rebuild and redeploy from Coolify. If Docker Hub or the official installer is unavailable the build fails; no GitHub Actions or GHCR service is involved. The registry workflow below is optional and requires working GitHub billing.
 
 ## Prebuilt image (optional)
@@ -37,3 +37,9 @@ PI_TAG=local docker compose -f compose.registry.yaml up --pull never -d --wait
 ```
 
 The build argument invalidates the installer layer when stable changes. It checks the release, not a historical download selector. Use existing image tags for older releases.
+
+## Optional public hostname
+
+`PI_PUBLIC_DOMAIN=` is blank by default. Set only a DNS hostname you control in Coolify, configure HTTPS for that hostname on port 8800, preserve Host and WebSocket forwarding, then redeploy. Run `roam-owner-link` in a private interactive container terminal for a fresh sign-in link. Never paste links into logs or chat. Use a rebuilt image with these scripts.
+
+When set, the entrypoint generates a small native host admission plugin in the default instance's own plugin directory (`docker-domain`). No core patches. Clearing the variable and recreating the service removes the managed adapter, not other addresses configured in Pi. The proxy, DNS and TLS are not configured by this variable.

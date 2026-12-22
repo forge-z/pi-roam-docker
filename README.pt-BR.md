@@ -1,12 +1,12 @@
 # Pi Roam Docker
 
-[English](README.md) · Empacotamento não oficial do [canal stable](https://dl.earendil.com/pi-roam/stable/manifest.json) para Linux amd64 e arm64. O instalador original fornece Pi Roam, Node e pi-env juntos. Sem mudanças no aplicativo, plugins extras, cadastro de máquina ou credenciais embutidas. A versão da imagem acompanha o **build oficial**, não o npm.
+[English](README.md) · Empacotamento não oficial do [canal stable](https://dl.earendil.com/pi-roam/stable/manifest.json) para Linux amd64 e arm64. O instalador original fornece Pi Roam, Node e pi-env juntos. Sem mudanças no aplicativo, cadastro de máquina ou credenciais embutidas. Adaptador de domínio desativado por padrão. A versão da imagem acompanha o **build oficial**, não o npm.
 
 ## Coolify (padrão)
 
 1. Selecione o repositório Git, branch `main`, Docker Compose e `/compose.yaml`. Não precisa de credenciais do GHCR nem de variáveis de build. O servidor cria a imagem com Debian e o instalador oficial do canal stable. `no_cache` atualiza o instalador a cada novo build; reiniciar o container não atualiza a imagem.
 2. Defina `PI_VOLUME` com um nome exclusivo para esta instalação **antes** de iniciar. Nunca use o mesmo volume em duas instâncias em execução. Mantenha o nome nos próximos deploys e faça backup de `/home/roam` antes de atualizar.
-3. No Coolify, encaminhe o domínio ao serviço `roam`, **porta interna 8800**. O arquivo padrão não publica portas no host. Use HTTPS, configure o endereço público no Pi Roam quando necessário e proteja o acesso. No terminal do container, execute `pi-roam status` e use `pi-roam` em privado para o link do proprietário.
+3. No Coolify, encaminhe o domínio ao serviço `roam`, **porta interna 8800**. O arquivo padrão não publica portas no host. Use HTTPS, configure o endereço público no Pi Roam quando necessário e proteja o acesso. No terminal do container, execute `pi-roam status` e use `roam-owner-link` em privado para o link do proprietário.
 4. Para atualizar, refaça o build e o deploy no Coolify. O servidor precisa chegar ao Docker Hub e à distribuição oficial. GitHub Actions e GHCR não participam desse deploy. A publicação opcional abaixo depende da cobrança do GitHub.
 
 ## Imagem pré-compilada (opcional)
@@ -37,3 +37,9 @@ PI_TAG=local docker compose -f compose.registry.yaml up --pull never -d --wait
 ```
 
 O argumento evita reutilizar o instalador em cache quando o build muda. Ele verifica a versão atual, não baixa versões históricas.
+
+## Domínio público opcional
+
+`PI_PUBLIC_DOMAIN=` vem vazio. No Coolify, preencha apenas o domínio que você controla, sem protocolo, porta ou caminho. Configure HTTPS para o mesmo domínio apontando à porta interna 8800, preserve Host e WebSocket e refaça o deploy. No terminal interativo privado do container, execute `roam-owner-link` para obter um novo link. Nunca compartilhe links de acesso. Requer imagem reconstruída com estes scripts.
+
+Quando preenchida, a variável ativa um pequeno plugin nativo de admissão de domínio na pasta de plugins da instância padrão (`docker-domain`), sem modificar o core. Esvazie a variável e recrie o serviço para remover o adaptador, sem apagar outros endereços configurados no Pi. A variável não configura proxy, DNS ou TLS.

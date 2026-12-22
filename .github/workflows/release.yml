@@ -5,7 +5,7 @@ on:
     - cron: '17 5 * * *'
   push:
     branches: [main]
-    paths: [Dockerfile, entrypoint.sh, stable.sh, compose.yaml, compose.registry.yaml, .github/workflows/release.yml]
+    paths: [Dockerfile, entrypoint.sh, domain.sh, owner-link.sh, stable.sh, compose.yaml, compose.registry.yaml, .github/workflows/release.yml]
   pull_request:
 permissions:
   contents: read
