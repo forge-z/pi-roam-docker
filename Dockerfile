@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 --shell /bin/bash roam \
     && install -d -o roam -g roam /opt/pi-runtime
-ARG PI_BUILD
+ARG PI_BUILD=stable
 USER roam
 WORKDIR /home/roam
 ENV HOME=/home/roam
@@ -12,7 +12,9 @@ ENV HOME=/home/roam
 RUN set -eu; test -n "$PI_BUILD"; \
     curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://pi.dev/roam/install.sh -o /tmp/install.sh; \
     XDG_DATA_HOME=/opt/pi-runtime sh /tmp/install.sh --yes --no-enroll; \
-    test "$(basename "$(readlink -f /opt/pi-runtime/pi/install/current)")" = "$PI_BUILD"; \
+    actual=$(basename "$(readlink -f /opt/pi-runtime/pi/install/current)"); \
+    test "$PI_BUILD" = stable || test "$actual" = "$PI_BUILD"; \
+    echo "Installed official Pi Roam build: $actual"; \
     rm /tmp/install.sh "$HOME/.local/bin/pi-roam"
 USER root
 RUN ln -s /opt/pi-runtime/pi/install/current/bin/pi-roam /usr/local/bin/pi-roam

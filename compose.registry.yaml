@@ -1,0 +1,12 @@
+services:
+  roam:
+    image: ghcr.io/forge-z/pi-roam-docker:${PI_TAG:-latest}
+    restart: unless-stopped
+    stop_grace_period: 60s
+    ports:
+      - "127.0.0.1:${PI_PORT:-8799}:8800"
+    volumes:
+      - home:/home/roam
+volumes:
+  home:
+    name: ${PI_VOLUME:-pi-roam-home}
