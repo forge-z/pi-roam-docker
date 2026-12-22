@@ -18,6 +18,8 @@ RUN set -eu; test -n "$PI_BUILD"; \
     rm /tmp/install.sh "$HOME/.local/bin/pi-roam"
 USER root
 RUN ln -s /opt/pi-runtime/pi/install/current/bin/pi-roam /usr/local/bin/pi-roam
+COPY --chmod=755 owner-link.sh /usr/local/bin/roam-owner-link
+COPY --chmod=644 domain.sh /usr/local/lib/roam-domain.sh
 COPY --chmod=755 entrypoint.sh /usr/local/bin/roam-entrypoint
 LABEL org.opencontainers.image.source="https://github.com/forge-z/pi-roam-docker" \
       org.opencontainers.image.version="${PI_BUILD}"
