@@ -1,0 +1,74 @@
+name: Official stable distribution
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+  push:
+    branches: [main]
+    paths: [Dockerfile, entrypoint.sh, stable.sh, compose.yaml, .github/workflows/release.yml]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: roam-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/forge-z/pi-roam-docker
+jobs:
+  stable:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: read}
+    outputs:
+      build: ${{ steps.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: version
+        run: |
+          build=$(sh stable.sh)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            if docker manifest inspect "$IMAGE:$build" >/dev/null 2>&1; then exit 0; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+  test:
+    needs: stable
+    if: needs.stable.outputs.build != ''
+    permissions: {contents: read, packages: write}
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-latest, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    env:
+      PI_TAG: candidate-${{ github.run_id }}-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: docker build --pull --build-arg PI_BUILD=${{ needs.stable.outputs.build }} -t "$IMAGE:$PI_TAG" .
+      - run: |
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --wait --wait-timeout 180
+          docker compose exec -T roam pi-roam status >/dev/null
+          docker compose exec -T roam touch /home/roam/.persistence-test
+          docker compose up -d --force-recreate --wait --wait-timeout 180
+          docker compose exec -T roam test -f /home/roam/.persistence-test
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$PI_TAG"
+  release:
+    needs: [stable, test]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: |
+          build=$(sh stable.sh)
+          test "$build" = '${{ needs.stable.outputs.build }}'
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:$build" \
+            "$IMAGE:candidate-$GITHUB_RUN_ID-amd64" "$IMAGE:candidate-$GITHUB_RUN_ID-arm64"
