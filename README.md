@@ -2,6 +2,14 @@
 
 [Português](README.pt-BR.md) · Unofficial Linux amd64/arm64 packaging of the [official stable distribution](https://dl.earendil.com/pi-roam/stable/manifest.json). No fork, patched application, enrollment or bundled credentials. Domain adapter disabled by default. The upstream installer selects Node, Pi Roam and pi-env together. Image tags track **build IDs**, not npm versions.
 
+## Pi Browser sandbox (optional)
+
+Keep the standard files unless you need Chromium's user namespaces. The [custom seccomp profile](security/README.md) changes permissions for **all processes in the container**. It also sets `no-new-privileges`. It does not install Pi Browser, Chromium or libraries. Use a patched host and a trusted deployment. The plugin's managed installer currently targets Linux amd64.
+
+- **Coolify:** back up the home volume, then change the existing Git resource's Compose location to `/compose.browser.yaml` and redeploy. Keep the same service, domain and `PI_VOLUME`. Compose must have the repository checkout including `security/chromium.json`; a pasted YAML alone is not enough. If the platform strips `security_opt` or cannot read the file, stop and use a supported Git checkout instead.
+- **Compose CLI:** from this checkout, add `-f compose.browser.override.yaml` after your usual `-f compose.registry.yaml` or `-f compose.yaml`. For example: `docker compose -f compose.registry.yaml -f compose.browser.override.yaml up -d --force-recreate --wait`. Use the same project name and volume as before. Restarting alone cannot apply this change.
+- **Verify:** check `pi-roam status`, then open Browser and check a blank tab. If the sandbox still fails, review host policy; do not turn off security controls. To roll back, restore the original Compose selection and recreate the same service without deleting the volume. Never run two instances on one home.
+
 ## Coolify (default)
 
 1. Choose the Git repository, `main`, Docker Compose and `/compose.yaml`. No GHCR credential or build variable is needed. Coolify builds from Debian and the official upstream stable installer on the deploy machine. `no_cache` refreshes the installer on rebuild; a simple container restart does not update it.

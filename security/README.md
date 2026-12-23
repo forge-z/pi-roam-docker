@@ -1,0 +1,9 @@
+# Optional Chromium seccomp profile
+
+`chromium.json` is a modified copy of [Moby's default profile](https://github.com/moby/profiles/blob/8c7b0d245fcc96dcb12ded02e1c2a976933cda90/seccomp/default.json), copyright The Moby Authors, [Apache 2.0](LICENSE.moby). The four entries marked `Pi Browser` at the end are the only changes. Review the baseline against the deployed Engine on upgrades: a custom profile **replaces**, rather than extends, the daemon default and does not automatically get upstream updates.
+
+On amd64 and arm64 the added rules match argument 0 exactly. They cover Chromium's [user namespace probe](https://chromium.googlesource.com/chromium/src/+/main/sandbox/linux/services/credentials.cc), [zygote and child namespaces](https://chromium.googlesource.com/chromium/src/+/main/sandbox/linux/services/namespace_sandbox.cc) and [fork signal](https://chromium.googlesource.com/chromium/src/+/main/base/process/launch_posix.cc). They do not add `setns`, mount namespaces, capabilities or a general `clone3` allowance. Chromium builds using different flags may fail closed.
+
+The exception is container-wide, **not** scoped to the Chromium process. Use only for a trusted, single-tenant installation on a patched host. Keep the default files for other deployments. The profile does not override host AppArmor, outer seccomp filters or disabled unprivileged user namespaces. No daemon socket is needed by the container.
+
+From the checkout, run `node security/check.mjs` with Node 20+ and Docker Compose v2 to compare the profiles and rendered services offline. This checks configuration, not kernel enforcement. After an approved recreation, run `unshare --user true` as the normal container user as an initial diagnostic, then check a blank tab in Browser. A successful namespace probe alone is not a browser test. If the probe fails, verify the deployed profile, kernel policy and host audit logs. Do not disable the sandbox or host security controls.

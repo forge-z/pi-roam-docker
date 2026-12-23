@@ -2,6 +2,14 @@
 
 [English](README.md) · Empacotamento não oficial do [canal stable](https://dl.earendil.com/pi-roam/stable/manifest.json) para Linux amd64 e arm64. O instalador original fornece Pi Roam, Node e pi-env juntos. Sem mudanças no aplicativo, cadastro de máquina ou credenciais embutidas. Adaptador de domínio desativado por padrão. A versão da imagem acompanha o **build oficial**, não o npm.
 
+## Sandbox do Pi Browser (opcional)
+
+Use os arquivos padrão se não precisar dos namespaces de usuário do Chromium. O [perfil seccomp personalizado](security/README.md) altera permissões de **todos os processos do container**. A configuração também ativa `no-new-privileges`. Não instala o Pi Browser, o Chromium nem bibliotecas. Use um servidor atualizado e um ambiente confiável. O instalador integrado do plugin atende Linux amd64.
+
+- **Coolify:** faça backup do volume, altere o caminho do Compose no recurso Git existente para `/compose.browser.yaml` e faça o redeploy. Mantenha serviço, domínio e `PI_VOLUME`. O Compose precisa ter acesso ao repositório com `security/chromium.json`; colar apenas o YAML não basta. Se a plataforma remover `security_opt` ou não conseguir ler o arquivo, pare e use um ambiente com acesso ao checkout Git.
+- **Compose CLI:** no repositório, acrescente `-f compose.browser.override.yaml` depois do `-f compose.registry.yaml` ou `-f compose.yaml` habitual. Exemplo: `docker compose -f compose.registry.yaml -f compose.browser.override.yaml up -d --force-recreate --wait`. Preserve o projeto e o volume anteriores. Apenas reiniciar não aplica a mudança.
+- **Validação:** confira `pi-roam status`, abra o Browser e teste uma aba em branco. Se o sandbox falhar, verifique as políticas do servidor sem desativar as proteções. Para reverter, volte ao Compose original e recrie o mesmo serviço sem excluir o volume. Nunca use o mesmo volume em duas instâncias simultâneas.
+
 ## Coolify (padrão)
 
 1. Selecione o repositório Git, branch `main`, Docker Compose e `/compose.yaml`. Não precisa de credenciais do GHCR nem de variáveis de build. O servidor cria a imagem com Debian e o instalador oficial do canal stable. `no_cache` atualiza o instalador a cada novo build; reiniciar o container não atualiza a imagem.
