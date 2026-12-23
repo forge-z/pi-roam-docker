@@ -1,0 +1,21 @@
+# Opt-in Coolify entrypoint. Keep in sync with compose.yaml and compose.browser.override.yaml.
+services:
+  roam:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      no_cache: true
+    environment:
+      PI_PUBLIC_DOMAIN: "${PI_PUBLIC_DOMAIN:-}"
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./security/chromium.json
+    restart: unless-stopped
+    stop_grace_period: 60s
+    expose:
+      - "8800"
+    volumes:
+      - home:/home/roam
+volumes:
+  home:
+    name: ${PI_VOLUME:-pi-roam-home}

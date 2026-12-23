@@ -1,0 +1,6 @@
+# Optional overlay for Compose CLI. Do not run as a standalone file.
+services:
+  roam:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./security/chromium.json
