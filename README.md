@@ -1,6 +1,6 @@
 # Pi Roam Docker
 
-[Português](README.pt-BR.md) · Unofficial Linux amd64/arm64 packaging of the [official stable distribution](https://dl.earendil.com/pi-roam/stable/manifest.json). No fork, patched application, enrollment or bundled credentials. Domain adapter disabled by default. The upstream installer selects Node, Pi Roam and pi-env together. Image tags track **build IDs**, not npm versions.
+[Português](README.pt-BR.md) · Unofficial Linux amd64/arm64 image of [Pi Roam on npm](https://www.npmjs.com/package/@earendil-works/pi-roam), using Node 26 on Debian. No enrollment or bundled credentials. Domain adapter disabled by default.
 
 ## Pi Browser sandbox (optional)
 
@@ -12,10 +12,10 @@ Keep the standard files unless you need Chromium's user namespaces. The [custom 
 
 ## Coolify (default)
 
-1. Choose the Git repository, `main`, Docker Compose and `/compose.yaml`. No GHCR credential or build variable is needed. Coolify builds from Debian and the official upstream stable installer on the deploy machine. `no_cache` refreshes the installer on rebuild; a simple container restart does not update it.
+1. Choose the Git repository, `main`, Docker Compose and `/compose.yaml`. No GHCR credential or build variable is needed. Both Compose builds pull the Node base and install `@earendil-works/pi-roam@latest` without build cache. A restart alone does not update Pi.
 2. Set `PI_VOLUME` to a unique named volume for this deployment **before** starting. Never point two live instances at one volume. Keep the same value on subsequent deployments. Back up `/home/roam` before upgrades.
 3. Route the Coolify domain to service `roam` on **container port 8800**. The default file publishes no host ports. Use trusted TLS access and configure the public address in Pi Roam as required. Never expose it without authentication. Run `pi-roam status` in the container terminal and use `roam-owner-link` privately for the owner link.
-4. To update, rebuild and redeploy from Coolify. If Docker Hub or the official installer is unavailable the build fails; no GitHub Actions or GHCR service is involved. The registry workflow below is optional and requires working GitHub billing.
+4. To update, rebuild and redeploy from Coolify. If Docker Hub or the npm registry is unavailable the build fails; no GitHub Actions or GHCR service is involved. The registry workflow below is optional and requires working GitHub billing.
 
 ## Prebuilt image (optional)
 
@@ -33,18 +33,18 @@ Open http://localhost:8799. For a remote host use an SSH tunnel (`ssh -L 8799:12
 
 ## Upgrade and recovery
 
-The workflow checks stable daily at 05:17 UTC. A new upstream build triggers native tests on both architectures, including a volume recreation check, before publishing `latest` and the build ID. Manual runs and packaging changes can rebuild a tag. GitHub Actions needs Linux ARM runners and GHCR write access. The installer verifies upstream pieces; the Docker build rejects a different build ID. This trusts the upstream installer and distribution, not an independently signed mirror.
+Actions checks npm `latest` daily at 05:17 UTC. It tests one exact version on amd64 and arm64, including volume recreation, and checks the tag again before publishing `latest` and the npm version to GHCR.
 
-The server does **not** update itself. Stop and back up the whole `/home/roam` volume before upgrading. Run `docker compose -f compose.registry.yaml pull && docker compose -f compose.registry.yaml up -d --wait`. Set `PI_TAG` to a published build ID to select a specific release. Restore a matching backup if the data format changed. Never use `down -v` on real data. For migration, stop the old server first, point `PI_VOLUME` at the existing named volume, and ensure UID 1000 owns the home. Never share one writable home across running instances.
+The server does **not** update itself. Stop and back up the whole `/home/roam` volume before upgrading. Run `docker compose -f compose.registry.yaml pull && docker compose -f compose.registry.yaml up -d --wait`. Set `PI_TAG` to a published image tag to select a specific release. Restore a matching backup if the data format changed. Never use `down -v` on real data. For migration, stop the old server first, point `PI_VOLUME` at the existing named volume, and ensure UID 1000 owns the home. Never share one writable home across running instances.
 
 ## Build locally without GHCR
 
 ```sh
-build=$(sh stable.sh) && docker build --pull --build-arg PI_BUILD="$build" -t ghcr.io/forge-z/pi-roam-docker:local .
+docker build --pull --no-cache --build-arg PI_VERSION=latest -t ghcr.io/forge-z/pi-roam-docker:local .
 PI_TAG=local docker compose -f compose.registry.yaml up --pull never -d --wait
 ```
 
-The build argument invalidates the installer layer when stable changes. It checks the release, not a historical download selector. Use existing image tags for older releases.
+Set `PI_VERSION=x.y.z` for a specific npm release. The installer’s stable channel and npm latest may differ. Back up the volume before redeploying.
 
 ## Optional public hostname
 
