@@ -4,7 +4,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      pull: true
       no_cache: true
+      args:
+        PI_VERSION: "${PI_VERSION:-latest}"
     environment:
       PI_PUBLIC_DOMAIN: "${PI_PUBLIC_DOMAIN:-}"
     security_opt:

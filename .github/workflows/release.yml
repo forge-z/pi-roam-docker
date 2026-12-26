@@ -1,11 +1,11 @@
-name: Official stable distribution
+name: Pi Roam npm latest
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 5 * * *'
   push:
     branches: [main]
-    paths: [Dockerfile, entrypoint.sh, domain.sh, owner-link.sh, stable.sh, compose.yaml, compose.registry.yaml, .github/workflows/release.yml]
+    paths: [Dockerfile, entrypoint.sh, domain.sh, owner-link.sh, latest.sh, compose.yaml, compose.browser.yaml, compose.registry.yaml, .github/workflows/release.yml]
   pull_request:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ concurrency:
 env:
   IMAGE: ghcr.io/forge-z/pi-roam-docker
 jobs:
-  stable:
+  latest:
     runs-on: ubuntu-latest
     permissions: {contents: read, packages: read}
     outputs:
@@ -25,15 +25,15 @@ jobs:
         with: {persist-credentials: false}
       - id: version
         run: |
-          build=$(sh stable.sh)
+          build=$(sh latest.sh)
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             if docker manifest inspect "$IMAGE:$build" >/dev/null 2>&1; then exit 0; fi
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
   test:
-    needs: stable
-    if: needs.stable.outputs.build != ''
+    needs: latest
+    if: needs.latest.outputs.build != ''
     permissions: {contents: read, packages: write}
     strategy:
       matrix:
@@ -47,7 +47,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - run: docker build --pull --build-arg PI_BUILD=${{ needs.stable.outputs.build }} -t "$IMAGE:$PI_TAG" .
+      - run: docker compose -f compose.yaml config -q && docker compose -f compose.browser.yaml config -q
+      - run: docker build --pull --build-arg PI_VERSION=${{ needs.latest.outputs.build }} -t "$IMAGE:$PI_TAG" .
       - run: |
           trap 'docker compose down -v' EXIT
           docker compose up -d --wait --wait-timeout 180
@@ -60,7 +61,7 @@ jobs:
           echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$PI_TAG"
   release:
-    needs: [stable, test]
+    needs: [latest, test]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: {contents: read, packages: write}
@@ -68,8 +69,8 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - run: |
-          build=$(sh stable.sh)
-          test "$build" = '${{ needs.stable.outputs.build }}'
+          build=$(sh latest.sh)
+          test "$build" = '${{ needs.latest.outputs.build }}'
           echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:$build" \
             "$IMAGE:candidate-$GITHUB_RUN_ID-amd64" "$IMAGE:candidate-$GITHUB_RUN_ID-arm64"
